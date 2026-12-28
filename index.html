@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>ToDos</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ToDos">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="format-detection" content="telephone=no,date=no,address=no,email=no">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161618" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<style>
+:root{
+  color-scheme:light dark;
+  --bg:#ffffff; --ink:#1c1c20; --soft:#5f5f69; --line:#e4e4e9; --field:#f1f1f4; --danger:#c62f2f; --shade:rgba(20,20,26,.38);
+  --round:ui-rounded,"SF Pro Rounded",-apple-system,system-ui,"Segoe UI",Roboto,sans-serif;
+  --text:-apple-system,system-ui,"Segoe UI",Roboto,sans-serif;
+  --sL:.938; --sC:.045; --tL:.42; --tC:.13; --fL:.53; --fC:.165; --onf:#ffffff;
+  --lap:26px;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#161618; --ink:#f3f3f6; --soft:#a5a5b0; --line:#34343a; --field:#29292e; --danger:#e5534f; --shade:rgba(0,0,0,.6);
+    --sL:.285; --sC:.055; --tL:.86; --tC:.09; --fL:.76; --fC:.13; --onf:#17171a;
+  }
+}
+/* Jedes Thema setzt nur Farbton (--h) und Sättigung (--c), alles andere leitet sich ab */
+.tone{
+  --s:oklch(var(--sL) calc(var(--sC)*var(--c)) var(--h));
+  --t:oklch(var(--tL) calc(var(--tC)*var(--c)) var(--h));
+  --f:oklch(var(--fL) calc(var(--fC)*var(--c)) var(--h));
+}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;background:var(--bg)}
+body{color:var(--ink);font:17px/1.4 var(--text);-webkit-text-size-adjust:100%;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;text-align:inherit;cursor:pointer;touch-action:manipulation}
+input,textarea{font:inherit;color:inherit;-webkit-user-select:text;user-select:text}
+svg{display:block;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+:focus-visible{outline:3px solid oklch(.62 .17 250);outline-offset:-3px;border-radius:12px}
+[hidden]{display:none!important}
+
+.app{position:fixed;inset:0;margin:0 auto;max-width:600px;display:flex;flex-direction:column;background:var(--bg)}
+.app.kb{inset:auto 0;top:var(--vvt,0);height:var(--vvh)}
+.view{flex:1;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding-top:env(safe-area-inset-top)}
+
+.top{display:flex;align-items:flex-start;justify-content:space-between;padding:18px 8px 20px 22px}
+.top h1{margin:0;font:700 31px/1.08 var(--round);letter-spacing:-.015em}
+.top p{margin:5px 0 0;color:var(--soft);font-size:16px}
+.icon{flex:none;width:44px;height:44px;display:grid;place-items:center;border-radius:50%}
+.icon svg{width:22px;height:22px}
+.icon.dot{position:relative}
+.icon.dot::after{content:"";position:absolute;top:8px;right:8px;width:9px;height:9px;border-radius:50%;background:var(--danger)}
+
+.note{margin:0 16px 18px;padding:14px 16px;border-radius:18px;background:var(--field);font-size:15px;line-height:1.42}
+.note b{display:block;font:650 17px/1.3 var(--round);margin-bottom:3px}
+
+/* Themen: farbige Bögen, die sich wie ein Stapel überlappen */
+.topic{position:relative;background:var(--s);border-radius:var(--lap) var(--lap) 0 0;padding-bottom:var(--lap)}
+.topic + .topic,.add-topic{margin-top:calc(var(--lap)*-1)}
+.head{display:flex;align-items:center;padding:8px 8px 8px 22px;color:var(--t)}
+.fold{flex:1;display:flex;align-items:center;gap:9px;min-height:48px}
+.fold h2{margin:0;font:700 23px/1.15 var(--round);letter-spacing:-.01em;overflow-wrap:anywhere}
+.fold .n{font:600 17px/1 var(--round);opacity:.78;font-variant-numeric:tabular-nums}
+.fold svg{flex:none;width:15px;height:15px;stroke-width:2.8;opacity:.6;transition:transform .22s}
+.topic.shut .fold svg{transform:rotate(-90deg)}
+.body{display:grid;grid-template-rows:1fr;transition:grid-template-rows .26s cubic-bezier(.3,.7,.2,1)}
+.topic.shut .body{grid-template-rows:0fr}
+.body>div{overflow:hidden}
+ul{list-style:none;margin:0;padding:0}
+.body>div::after{content:"";display:block;height:10px}
+.body.none>div::after{height:0}
+
+.item{position:relative;overflow:hidden}
+.under{position:absolute;inset:0;display:flex;align-items:center;justify-content:flex-end;padding-right:24px;background:var(--danger);color:#fff;font-weight:600;visibility:hidden}
+.under span{display:flex;align-items:center;gap:8px;transition:transform .15s;opacity:.85}
+.under svg{width:20px;height:20px}
+.swipe .under{visibility:visible}
+.armed .under span{transform:scale(1.1);opacity:1}
+.face{position:relative;display:flex;align-items:flex-start;background:var(--s);padding-left:10px;touch-action:pan-y}
+.item.back .face{transition:transform .22s cubic-bezier(.3,.7,.2,1)}
+.check{flex:none;width:48px;height:48px;display:grid;place-items:center}
+.check i{width:25px;height:25px;border-radius:50%;border:2.2px solid var(--f);display:grid;place-items:center;transition:background .16s}
+.check svg{width:15px;height:15px;stroke:var(--onf);stroke-width:3.2;stroke-dasharray:22;stroke-dashoffset:22;transition:stroke-dashoffset .2s .04s}
+.done .check i{background:var(--f)}
+.done .check svg{stroke-dashoffset:0}
+.words{flex:1;min-height:48px;padding:12px 22px 12px 4px;white-space:pre-wrap;overflow-wrap:anywhere;transition:color .2s}
+.done .words{color:var(--soft);text-decoration:line-through;text-decoration-thickness:1.5px}
+.item.now .face{background:color-mix(in oklab,var(--f) 22%,var(--s))}
+.item.new{animation:come .3s cubic-bezier(.3,.7,.2,1)}
+@keyframes come{from{opacity:0;transform:translateY(12px)}}
+
+.past{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 22px 0 24px;color:var(--t);font-size:15px;font-weight:600}
+.past svg{width:12px;height:12px;stroke-width:3;transition:transform .2s;transform:rotate(-90deg)}
+.past[aria-expanded=true] svg{transform:none}
+.wipe{display:block;min-height:44px;padding:0 22px 0 62px;color:var(--t);font-size:15px;text-decoration:underline;text-underline-offset:3px}
+
+.add-topic{position:relative;display:flex;align-items:center;gap:12px;width:100%;min-height:74px;padding:0 22px 0 20px;background:var(--bg);border-radius:var(--lap) var(--lap) 0 0;font:650 18px/1.2 var(--round);color:var(--soft)}
+.add-topic svg{width:22px;height:22px}
+
+.dock{position:relative;flex:none;background:var(--bg);border-top:1px solid var(--line);padding:10px 0 calc(10px + env(safe-area-inset-bottom))}
+.kb .dock{padding-bottom:10px}
+.mode{display:flex;align-items:center;justify-content:space-between;padding:0 12px 6px 18px;font:650 16px/1.2 var(--round)}
+.mode button{min-height:44px;padding:0 10px;font:500 16px/1 var(--text)}
+.mode .del{color:var(--danger)}
+.chips{display:flex;gap:7px;overflow-x:auto;padding:0 14px 10px;scrollbar-width:none;overscroll-behavior-x:contain}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;max-width:210px;height:38px;padding:0 14px;border-radius:19px;background:var(--s);color:var(--t);font:600 15px/38px var(--round);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chip[aria-pressed=true]{background:var(--f);color:var(--onf)}
+.chip:focus-visible{border-radius:19px}
+.entry{display:flex;align-items:flex-end;gap:8px;margin:0 14px;padding:4px 4px 4px 0;background:var(--field);border-radius:25px}
+.entry textarea{flex:1;height:42px;max-height:132px;padding:9px 4px 9px 18px;border:0;outline:0;background:none;resize:none;line-height:24px}
+.entry:focus-within{box-shadow:0 0 0 2px var(--f)}
+.entry textarea::placeholder{color:var(--soft);opacity:1}
+.send{flex:none;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:var(--f);color:var(--onf);transition:opacity .15s}
+.send svg{width:21px;height:21px;stroke-width:2.8}
+.send:disabled{opacity:.38}
+
+.toast{position:absolute;left:14px;right:14px;bottom:calc(100% + 12px);display:flex;align-items:center;gap:8px;min-height:52px;padding:8px 6px 8px 18px;border-radius:18px;background:var(--ink);color:var(--bg);font-size:16px;line-height:1.3;animation:come .22s}
+.toast span{flex:1;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.toast button{flex:none;min-height:44px;padding:0 12px;font-weight:650;text-decoration:underline;text-underline-offset:3px}
+
+.veil{position:absolute;inset:0;z-index:5;display:flex;align-items:flex-end;background:var(--shade);animation:dim .2s}
+@keyframes dim{from{background:transparent}}
+.sheet{width:100%;max-height:92%;overflow-y:auto;overscroll-behavior:contain;background:var(--bg);border-radius:28px 28px 0 0;padding:14px 20px calc(20px + env(safe-area-inset-bottom));animation:rise .28s cubic-bezier(.25,.8,.25,1)}
+.kb .sheet{padding-bottom:16px}
+@keyframes rise{from{transform:translateY(100%)}}
+.sheet header{display:flex;align-items:center;justify-content:space-between;margin:0 -8px 10px 0}
+.sheet h2{margin:0;font:700 23px/1.2 var(--round);letter-spacing:-.01em}
+.sheet header button{min-height:44px;padding:0 10px;font-weight:650;color:var(--ink)}
+.sheet label{display:block;font-size:15px;color:var(--soft);margin-bottom:6px}
+.sheet input[type=text]{width:100%;height:52px;padding:0 16px;border:2px solid transparent;border-radius:16px;background:var(--field);font:650 19px/1 var(--round);outline:0}
+.sheet input[type=text]:focus{border-color:var(--f)}
+.swatches{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:16px 0 18px}
+.swatches button{height:50px;border-radius:16px;background:var(--s);display:grid;place-items:center}
+.swatches i{width:24px;height:24px;border-radius:50%;background:var(--f);display:grid;place-items:center;color:var(--onf)}
+.swatches svg{width:14px;height:14px;stroke-width:3.4;visibility:hidden}
+.swatches [aria-checked=true]{box-shadow:0 0 0 2.5px var(--f)}
+.swatches [aria-checked=true] svg{visibility:visible}
+.order{display:flex;align-items:center;gap:8px;margin-bottom:18px}
+.order span{flex:1;color:var(--soft);font-size:16px}
+.order button{width:56px;height:46px;border-radius:16px;background:var(--field);display:grid;place-items:center}
+.order svg{width:20px;height:20px}
+.order button:disabled{opacity:.35}
+.big{display:flex;align-items:center;justify-content:center;width:100%;min-height:52px;padding:8px 16px;border-radius:18px;background:var(--field);font-weight:600;text-align:center;margin-top:10px}
+.big.main{background:var(--f);color:var(--onf)}
+.big.dark{background:var(--ink);color:var(--bg)}
+.big.del{color:var(--danger)}
+.big.sure{background:var(--danger);color:#fff}
+.big:disabled{opacity:.4}
+.sheet p{margin:0 0 6px;color:var(--soft);font-size:16px;line-height:1.42}
+
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <main class="view" id="view">
+    <div class="top">
+      <div><h1 id="day"></h1><p id="sum"></p></div>
+      <button class="icon" id="menu" aria-label="Sicherung und Aufräumen"></button>
+    </div>
+    <div class="note" id="note" hidden></div>
+    <div id="topics"></div>
+    <button class="add-topic" id="addTopic"></button>
+  </main>
+  <div class="dock" id="dock">
+    <div id="toastBox" role="status" aria-live="polite"></div>
+    <div class="mode" id="mode" hidden>
+      <span>Bearbeiten</span>
+      <div><button class="del" id="editDel">Löschen</button><button id="editStop">Abbrechen</button></div>
+    </div>
+    <div class="chips" id="chips" role="group" aria-label="Thema wählen"></div>
+    <form class="entry tone" id="entry">
+      <textarea id="field" rows="1" maxlength="2000" autocomplete="off" autocapitalize="sentences" enterkeyhint="enter"></textarea>
+      <button class="send" id="send" type="submit" disabled></button>
+    </form>
+  </div>
+</div>
+<input type="file" id="file" accept=".json,.txt,application/json,text/plain" hidden>
+
+<script>
+{
+'use strict';
+/* ---------- Bausteine ---------- */
+const $ = id => document.getElementById(id);
+const svg = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+const I = {
+  plus: svg('M12 4.5v15M4.5 12h15'), check: svg('M5 12.8l4.6 4.6L19 7.6'), down: svg('M5 8.5l7 7 7-7'),
+  up: svg('M12 19V5M5.5 11.5L12 5l6.5 6.5'), dn: svg('M12 5v14M5.5 12.5L12 19l6.5-6.5'),
+  dots: svg('M5 12h.01M12 12h.01M19 12h.01').replace('<svg', '<svg style="stroke-width:3.6"'),
+  bin: svg('M4.5 7h15M9.5 7V4.5h5V7M6.5 7l.9 12.5h9.2L17.5 7')
+};
+const el = (tag, props = {}, ...kids) => {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (k === 'html') n.innerHTML = v;              // nur für die festen Symbole oben
+    else if (k === 'text') n.textContent = v;
+    else if (k.startsWith('on')) n.addEventListener(k.slice(2), v);
+    else if (v === true) n.setAttribute(k, '');
+    else if (v !== false && v != null) n.setAttribute(k, v);
+  }
+  n.append(...kids.filter(Boolean));
+  return n;
+};
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+
+const COLORS = [
+  ['rot', 'Rot', 25, 1], ['orange', 'Orange', 55, 1], ['gelb', 'Gelb', 88, 1], ['gruen', 'Grün', 148, .95], ['tuerkis', 'Türkis', 195, .8],
+  ['blau', 'Blau', 248, 1], ['indigo', 'Indigo', 280, 1], ['violett', 'Violett', 310, 1], ['pink', 'Pink', 355, 1], ['grau', 'Grau', 270, .1]
+];
+const tone = (node, id) => {
+  const c = COLORS.find(c => c[0] === id) || COLORS[9];
+  node.classList.add('tone');
+  node.style.setProperty('--h', c[2]);
+  node.style.setProperty('--c', c[3]);
+  return node;
+};
+
+/* ---------- Daten ---------- */
+const KEY = 'todo-themen:v1', DRAFT = KEY + ':entwurf';
+const fresh = () => ({
+  v: 1, rev: 0, target: null, backupAt: null, firstAt: Date.now(),
+  topics: [['Arbeit', 'blau'], ['Forschung', 'violett'], ['Allgemein', 'gelb'], ['Auto', 'rot'], ['Soziales', 'gruen']]
+    .map(([name, color]) => ({ id: uid(), name, color, open: true, past: false, items: [] }))
+});
+// Nimmt nur an, was wirklich nach unseren Daten aussieht, und ergänzt Fehlendes
+const clean = d => {
+  if (!d || typeof d !== 'object' || !Array.isArray(d.topics)) return null;
+  const seen = new Set(), id = x => { let i = typeof x === 'string' && x && !seen.has(x) ? x : uid(); seen.add(i); return i; };
+  return {
+    v: 1, rev: Number(d.rev) || 0, target: typeof d.target === 'string' ? d.target : null,
+    backupAt: Number(d.backupAt) || null, firstAt: Number(d.firstAt) || Date.now(),
+    topics: d.topics.filter(t => t && typeof t === 'object').map(t => ({
+      id: id(t.id), name: String(t.name || 'Ohne Namen').slice(0, 40),
+      color: COLORS.some(c => c[0] === t.color) ? t.color : 'grau', open: t.open !== false, past: t.past === true,
+      items: (Array.isArray(t.items) ? t.items : []).filter(i => i && typeof i.text === 'string' && i.text.trim())
+        .map(i => ({ id: id(i.id), text: i.text, done: i.done === true, at: Number(i.at) || Date.now(), doneAt: Number(i.doneAt) || null }))
+    }))
+  };
+};
+// Zweitkopie in IndexedDB, falls localStorage einmal leer oder beschädigt ist
+const idb = (mode, run) => new Promise((ok, no) => {
+  const r = indexedDB.open(KEY, 1);
+  r.onupgradeneeded = () => r.result.createObjectStore('s');
+  r.onerror = () => no(r.error);
+  r.onsuccess = () => {
+    const db = r.result, tx = db.transaction('s', mode), q = run(tx.objectStore('s'));
+    tx.oncomplete = () => { db.close(); ok(q.result); };
+    tx.onerror = tx.onabort = () => { db.close(); no(tx.error); };
+  };
+});
+const readLocal = () => { try { return clean(JSON.parse(localStorage.getItem(KEY))); } catch { return null; } };
+let copyChecked = false;
+const readCopy = () => Promise.race([
+  Promise.resolve().then(() => idb('readonly', s => s.get('data'))).then(x => clean(JSON.parse(x || 'null'))).catch(() => null).finally(() => { copyChecked = true; }),
+  new Promise(r => setTimeout(r, 3000, null))
+]);
+
+let S, saveFails = false;
+const save = () => {
+  S.rev++;
+  const json = JSON.stringify(S);
+  let ok = false;
+  try { localStorage.setItem(KEY, json); ok = true; } catch {}
+  let copy; try { copy = idb('readwrite', s => s.put(json, 'data')); } catch (e) { copy = Promise.reject(e); }
+  copy.then(() => true, () => false).then(second => {
+    if (saveFails !== !(ok || second)) { saveFails = !(ok || second); drawNote(); }
+  });
+};
+
+/* ---------- Anzeige ---------- */
+const view = $('view'), field = $('field'), entry = $('entry');
+let editing = null, justAdded = null, draft = '', noteOff = false;
+const topicOf = id => S.topics.find(t => t.id === id);
+const target = () => topicOf(S.target) || S.topics[0] || null;
+const openItems = t => t.items.filter(i => !i.done);
+
+const drawTop = () => {
+  $('day').textContent = new Date().toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' }).replace('. ', '.\u00a0');
+  const n = S.topics.reduce((a, t) => a + openItems(t).length, 0);
+  $('sum').textContent = n ? `${n} offen` : 'Nichts offen';
+  const total = S.topics.reduce((a, t) => a + t.items.length, 0);
+  $('menu').classList.toggle('dot', total > 0 && Date.now() - (S.backupAt || S.firstAt) > 30 * 864e5);
+};
+const drawNote = () => {
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent), alone = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+  const box = $('note'); box.replaceChildren();
+  if (saveFails) box.append(el('b', { text: 'Hier wird nichts gespeichert' }), 'Diese Ansicht lässt kein Speichern zu. Öffne die App über ihr Symbol auf dem Home-Bildschirm.');
+  else if (ios && !alone) box.append(el('b', { text: 'Erst installieren, dann eintragen' }), 'Tippe in Safari auf Teilen, dann auf „Zum Home-Bildschirm“. Was du hier im Browser einträgst, erscheint nicht in der installierten App.');
+  box.hidden = !box.childNodes.length;
+};
+
+const drawItem = (t, i) => {
+  const past = i.done;
+  const li = el('li', { class: 'item' + (i.done ? ' done' : '') + (editing === i.id ? ' now' : '') + (justAdded === i.id ? ' new' : ''), 'data-id': i.id },
+    el('div', { class: 'under', 'aria-hidden': 'true' }, el('span', { html: I.bin + 'Löschen' })),
+    el('div', { class: 'face' },
+      el('button', { class: 'check', role: 'checkbox', 'aria-checked': String(i.done), 'aria-label': 'Erledigt: ' + i.text, onclick: () => tick(t, i, li, past) }, el('i', { html: I.check })),
+      el('button', { class: 'words', text: i.text, onclick: () => startEdit(t, i) })));
+  swipe(li, () => removeItem(t, i));
+  return li;
+};
+const drawTopic = t => {
+  const now = openItems(t), old = t.items.filter(i => i.done).sort((a, b) => b.doneAt - a.doneAt);
+  const inner = el('div', {}, el('ul', {}, ...now.map(i => drawItem(t, i))));
+  if (old.length) {
+    inner.append(el('button', { class: 'past', 'aria-expanded': String(t.past), onclick: () => { t.past = !t.past; save(); redraw(t); } },
+      el('span', { text: `${old.length} erledigt` }), el('span', { html: I.down })));
+    if (t.past) inner.append(el('ul', {}, ...old.map(i => drawItem(t, i))),
+      el('button', { class: 'wipe', text: 'Erledigte löschen', onclick: () => wipe([t]) }));
+  }
+  const body = el('div', { class: 'body' + (t.items.length ? '' : ' none'), inert: !t.open }, inner);
+  const fold = el('button', { class: 'fold', 'aria-expanded': String(t.open), onclick: () => {
+    if (!t.items.length) return aim(t, true);
+    t.open = !t.open; save();
+    sec.classList.toggle('shut', !t.open); body.toggleAttribute('inert', !t.open); fold.setAttribute('aria-expanded', String(t.open));
+  } }, el('h2', { text: t.name }), now.length ? el('span', { class: 'n', text: now.length, 'aria-label': `${now.length} offen` }) : null, t.items.length ? el('span', { html: I.down }) : null);
+  const sec = tone(el('section', { class: 'topic' + (t.open ? '' : ' shut'), 'data-id': t.id, 'aria-label': t.name },
+    el('div', { class: 'head' }, fold,
+      el('button', { class: 'icon', 'aria-label': `Thema ${t.name} bearbeiten`, html: I.dots, onclick: () => topicSheet(t) }),
+      el('button', { class: 'icon', 'aria-label': `ToDo in ${t.name} hinzufügen`, html: I.plus, onclick: () => aim(t, true) })), body), t.color);
+  return sec;
+};
+const secOf = t => $('topics').querySelector(`[data-id="${CSS.escape(t.id)}"]`);
+const redraw = t => { secOf(t)?.replaceWith(drawTopic(t)); drawTop(); };
+const drawChips = () => {
+  const cur = target(), box = $('chips'), x = box.scrollLeft;
+  box.replaceChildren(...S.topics.map(t => tone(el('button', { class: 'chip', type: 'button', text: t.name, 'aria-pressed': String(t === cur), onclick: () => pick(t) }), t.color)));
+  box.scrollLeft = x;
+  const on = box.querySelector('[aria-pressed=true]');
+  if (on) { const l = on.offsetLeft - box.offsetLeft, r = l + on.offsetWidth; if (l < box.scrollLeft + 14) box.scrollLeft = l - 14; else if (r > box.scrollLeft + box.clientWidth - 14) box.scrollLeft = r - box.clientWidth + 14; }
+  tone(entry, cur ? cur.color : 'grau');
+  field.disabled = !cur;
+  field.placeholder = !cur ? 'Lege zuerst ein Thema an' : editing ? 'Text eingeben' : `Neues ToDo in ${cur.name}`;
+};
+const drawAll = () => { $('topics').replaceChildren(...S.topics.map(drawTopic)); drawTop(); drawChips(); drawMode(); };
+const drawMode = () => {
+  $('mode').hidden = !editing;
+  $('send').innerHTML = editing ? I.check : I.plus;
+  $('send').setAttribute('aria-label', editing ? 'Änderung übernehmen' : 'Hinzufügen');
+  grow();
+};
+const grow = () => {
+  field.style.height = '42px';
+  field.style.height = Math.min(132, Math.max(42, field.scrollHeight)) + 'px';
+  $('send').disabled = !field.value.trim() || !target();
+};
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+const scrollTo = (node, top) => {
+  if (!node) return;
+  const v = view.getBoundingClientRect(), r = node.getBoundingClientRect();
+  let by = 0;
+  if (top) by = r.top - v.top - 8;
+  else if (r.bottom > v.bottom - 30) by = r.bottom - v.bottom + 60;
+  else if (r.top < v.top + 8) by = r.top - v.top - 60;
+  if (by) view.scrollBy({ top: by, behavior: calm.matches ? 'auto' : 'smooth' });
+};
+
+/* ---------- Hinzufügen und Bearbeiten ---------- */
+const aim = (t, focus) => {
+  if (editing) stopEdit();
+  S.target = t.id; save(); drawChips(); grow();
+  if (focus) field.focus({ preventScroll: true });
+};
+const pick = t => {
+  S.target = t.id; save(); drawChips(); grow();
+  if (!editing) scrollTo(secOf(t), true);
+};
+const keepDraft = () => { if (!editing) { draft = field.value; try { draft ? localStorage.setItem(DRAFT, draft) : localStorage.removeItem(DRAFT); } catch {} } };
+let backTo = null;
+const startEdit = (t, i) => {
+  if (!editing) { draft = field.value; backTo = S.target; }
+  editing = i.id; S.target = t.id; field.value = i.text;
+  drawAll();
+  field.focus({ preventScroll: true });
+  field.setSelectionRange(field.value.length, field.value.length);
+  setTimeout(() => editing === i.id && scrollTo(document.querySelector('.item.now')), 350);
+};
+const stopEdit = () => {
+  if (!editing) return;
+  editing = null; field.value = draft;
+  if (topicOf(backTo)) S.target = backTo;
+  field.blur(); drawAll();
+};
+const locate = id => { for (const t of S.topics) { const k = t.items.findIndex(i => i.id === id); if (k >= 0) return { t, k, i: t.items[k] }; } return null; };
+const submit = () => {
+  const text = field.value.trim(), t = target();
+  if (!text || !t) return;
+  if (editing) {
+    const at = locate(editing);
+    if (at) {
+      at.i.text = text;
+      if (at.t !== t) { at.t.items.splice(at.k, 1); t.items.push(at.i); t.open = true; }
+      save();
+    }
+    const id = editing;
+    stopEdit();
+    scrollTo(document.querySelector(`.item[data-id="${CSS.escape(id)}"]`));
+    return;
+  }
+  const i = { id: uid(), text, done: false, at: Date.now(), doneAt: null };
+  t.items.push(i); t.open = true; S.target = t.id;
+  field.value = ''; keepDraft(); save();
+  justAdded = i.id; redraw(t); justAdded = null; grow();
+  scrollTo(document.querySelector(`.item[data-id="${CSS.escape(i.id)}"]`));
+};
+entry.addEventListener('submit', e => { e.preventDefault(); submit(); });
+field.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); submit(); }
+  if (e.key === 'Escape' && editing) stopEdit();
+});
+field.addEventListener('input', () => { grow(); keepDraft(); });
+// Ein Tipp auf eine Taste nimmt dem Textfeld nicht den Fokus: Sonst klappt die Tastatur ein,
+// das Layout verschiebt sich, und der Tipp trifft die falsche Stelle.
+document.addEventListener('mousedown', e => { if (e.target.closest('button') || (e.target.closest('#dock') && e.target !== field)) e.preventDefault(); });
+$('editStop').addEventListener('click', stopEdit);
+$('editDel').addEventListener('click', () => { const at = locate(editing); stopEdit(); if (at) removeItem(at.t, at.i); });
+
+/* ---------- Abhaken, Löschen, Rückgängig ---------- */
+const waiting = new Map();
+const tick = (t, i, li, past) => {
+  clearTimeout(waiting.get(i.id)); waiting.delete(i.id);
+  i.done = !i.done; i.doneAt = i.done ? Date.now() : null; save();
+  li.classList.toggle('done', i.done);
+  li.querySelector('.check').setAttribute('aria-checked', String(i.done));
+  drawTop();
+  if (past) return redraw(t);
+  if (i.done) waiting.set(i.id, setTimeout(() => { waiting.delete(i.id); if (i.done) shrink(li, () => redraw(t)); }, 650));
+};
+const shrink = (li, then) => {
+  if (calm.matches || !li.isConnected) return then();
+  const a = li.animate([{ height: li.offsetHeight + 'px', opacity: 1 }, { height: 0, opacity: 0 }], { duration: 190, easing: 'ease-out', fill: 'forwards' });
+  let once = () => { once = () => {}; then(); };
+  a.onfinish = () => once(); setTimeout(() => once(), 320);
+};
+const removeItem = (t, i) => {
+  const k = t.items.indexOf(i);
+  if (k < 0) return;
+  if (editing === i.id) stopEdit();
+  clearTimeout(waiting.get(i.id)); waiting.delete(i.id);
+  t.items.splice(k, 1); save();
+  const li = document.querySelector(`.item[data-id="${CSS.escape(i.id)}"]`);
+  li ? shrink(li, () => redraw(t)) : redraw(t);
+  toast(`Gelöscht: ${i.text}`, () => {
+    if (!topicOf(t.id)) return;
+    t.items.splice(Math.min(k, t.items.length), 0, i); save(); redraw(t);
+  });
+};
+const wipe = topics => {
+  const was = topics.map(t => [t, t.items.map((i, k) => [i, k]).filter(([i]) => i.done)]).filter(x => x[1].length);
+  const n = was.reduce((a, x) => a + x[1].length, 0);
+  if (!n) return;
+  for (const [t] of was) t.items = t.items.filter(i => !i.done);
+  save(); drawAll();
+  toast(`${plural(n, 'erledigtes ToDo', 'erledigte ToDos')} gelöscht`, () => {
+    for (const [t, list] of was) if (topicOf(t.id)) for (const [i, k] of list) t.items.splice(Math.min(k, t.items.length), 0, i);
+    save(); drawAll();
+  });
+};
+let toastTimer;
+const toast = (text, undo) => {
+  clearTimeout(toastTimer);
+  const off = () => { clearTimeout(toastTimer); $('toastBox').replaceChildren(); };
+  $('toastBox').replaceChildren(el('div', { class: 'toast' }, el('span', { text }), undo ? el('button', { type: 'button', text: 'Rückgängig', onclick: () => { off(); undo(); } }) : null));
+  toastTimer = setTimeout(off, undo ? 7000 : 4000);
+};
+
+const swipe = (li, remove) => {
+  const face = li.querySelector('.face');
+  let x0, y0, t0, id = null, on = false, dx = 0;
+  const end = go => {
+    if (id === null) return;
+    id = null;
+    if (!on) return;
+    on = false;
+    li.classList.add('back');
+    if (go) { face.style.transform = 'translateX(-100%)'; setTimeout(remove, calm.matches ? 0 : 170); }
+    else { face.style.transform = ''; setTimeout(() => li.classList.remove('back', 'swipe', 'armed'), 230); }
+    const stop = e => { e.stopPropagation(); e.preventDefault(); };
+    li.addEventListener('click', stop, { capture: true, once: true });
+    setTimeout(() => li.removeEventListener('click', stop, { capture: true }), 60);
+  };
+  face.addEventListener('pointerdown', e => { if (e.button || id !== null) return; id = e.pointerId; x0 = e.clientX; y0 = e.clientY; t0 = e.timeStamp; dx = 0; });
+  face.addEventListener('pointermove', e => {
+    if (e.pointerId !== id) return;
+    dx = e.clientX - x0;
+    const dy = e.clientY - y0;
+    if (!on) {
+      if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { id = null; return; }
+      if (dx > -12 || Math.abs(dx) < Math.abs(dy) * 1.3) return;
+      on = true; li.classList.remove('back'); li.classList.add('swipe');
+      try { face.setPointerCapture(id); } catch {}
+    }
+    face.style.transform = `translateX(${Math.min(0, dx + 12)}px)`;
+    li.classList.toggle('armed', -dx > li.offsetWidth * .36);
+  });
+  face.addEventListener('pointerup', e => { if (e.pointerId === id) end(on && (-dx > li.offsetWidth * .36 || (-dx > 70 && -dx / (e.timeStamp - t0) > .7))); });
+  face.addEventListener('pointercancel', e => { if (e.pointerId === id) end(false); });
+};
+
+/* ---------- Dialoge ---------- */
+let closeSheet = null;
+const sheet = (build, onclose) => {
+  closeSheet?.();
+  if (editing) stopEdit();
+  field.blur();
+  const from = document.activeElement;
+  const box = el('div', { class: 'sheet', role: 'dialog', 'aria-modal': 'true' });
+  const veil = el('div', { class: 'veil', onclick: e => { if (e.target === veil) close(); } }, box);
+  const close = () => { if (closeSheet !== close) return; closeSheet = null; veil.remove(); view.inert = $('dock').inert = false; onclose?.(); from?.focus?.({ preventScroll: true }); };
+  closeSheet = close;
+  view.inert = $('dock').inert = true;
+  build(box, close);
+  $('app').append(veil);
+  return box;
+};
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet?.(); });
+const sheetHead = (title, btn, close) => el('header', {}, el('h2', { text: title }), el('button', { type: 'button', text: btn, onclick: close }));
+
+const topicSheet = t => {
+  const isNew = !t;
+  const used = new Set(S.topics.map(x => x.color));
+  const d = t || { id: uid(), name: '', color: (COLORS.find(c => !used.has(c[0])) || COLORS[0])[0], open: true, past: false, items: [] };
+  const box = sheet((box, close) => {
+    tone(box, d.color);
+    const name = el('input', { type: 'text', id: 'tname', maxlength: 40, autocomplete: 'off', autocapitalize: 'sentences', enterkeyhint: 'done', placeholder: 'z. B. Haushalt' });
+    name.value = d.name;
+    const change = () => { if (!isNew) { save(); redraw(t); drawChips(); } };
+    const create = () => {
+      d.name = name.value.trim();
+      if (!d.name) return name.focus();
+      S.topics.push(d); S.target = d.id; save(); close(); drawAll(); scrollTo(secOf(d));
+    };
+    name.addEventListener('input', () => {
+      if (isNew) make.disabled = !name.value.trim();
+      else if (name.value.trim()) { t.name = name.value.trim(); change(); }
+    });
+    name.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); isNew ? create() : name.blur(); } });
+    const sw = el('div', { class: 'swatches', role: 'radiogroup', 'aria-label': 'Farbe' }, ...COLORS.map(c =>
+      tone(el('button', { type: 'button', role: 'radio', 'aria-checked': String(c[0] === d.color), 'aria-label': c[1], onclick: e => {
+        d.color = c[0]; tone(box, d.color);
+        for (const b of sw.children) b.setAttribute('aria-checked', String(b === e.currentTarget));
+        change();
+      } }, el('i', { html: I.check })), c[0])));
+    box.setAttribute('aria-label', isNew ? 'Neues Thema' : 'Thema bearbeiten');
+    box.append(sheetHead(isNew ? 'Neues Thema' : 'Thema bearbeiten', isNew ? 'Abbrechen' : 'Fertig', close), el('label', { for: 'tname', text: 'Name' }), name, sw);
+    const make = el('button', { class: 'big main', type: 'button', text: 'Thema anlegen', disabled: true, onclick: create });
+    if (isNew) return void box.append(make);
+
+    const pos = el('span', { 'aria-live': 'polite' });
+    const move = by => { const k = S.topics.indexOf(t); S.topics.splice(k, 1); S.topics.splice(k + by, 0, t); save(); drawAll(); place(); };
+    const up = el('button', { type: 'button', 'aria-label': 'Nach oben', html: I.up, onclick: () => move(-1) });
+    const dn = el('button', { type: 'button', 'aria-label': 'Nach unten', html: I.dn, onclick: () => move(1) });
+    const place = () => { const k = S.topics.indexOf(t); pos.textContent = `Position ${k + 1} von ${S.topics.length}`; up.disabled = k === 0; dn.disabled = k === S.topics.length - 1; };
+    place();
+    let sure = !t.items.length;
+    const del = el('button', { class: 'big del', type: 'button', text: 'Thema löschen', onclick: () => {
+      if (!sure) { sure = true; del.classList.replace('del', 'sure'); del.textContent = `Mit ${plural(t.items.length, 'ToDo', 'ToDos')} löschen`; return; }
+      const k = S.topics.indexOf(t);
+      S.topics.splice(k, 1); save(); close(); drawAll();
+      toast(`Thema „${t.name}“ gelöscht`, () => { S.topics.splice(Math.min(k, S.topics.length), 0, t); save(); drawAll(); });
+    } });
+    box.append(el('div', { class: 'order' }, pos, up, dn), del);
+  });
+  if (isNew) box.querySelector('#tname').focus({ preventScroll: true });
+};
+
+/* ---------- Sicherung ---------- */
+const dateText = ms => new Date(ms).toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' });
+const count = d => `${plural(d.topics.length, 'Thema', 'Themen')} und ${plural(d.topics.reduce((a, t) => a + t.items.length, 0), 'ToDo', 'ToDos')}`;
+const exportFile = async () => {
+  const now = new Date(), day = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map(n => String(n).padStart(2, '0')).join('-');
+  const json = JSON.stringify({ app: 'todo-themen', savedAt: Date.now(), data: S }, null, 1);
+  const ok = () => { S.backupAt = Date.now(); save(); drawTop(); closeSheet?.(); toast('Sicherung erstellt'); };
+  for (const [ext, type] of [['json', 'application/json'], ['txt', 'text/plain']]) {
+    const f = new File([json], `ToDos-Sicherung-${day}.${ext}`, { type });
+    if (navigator.canShare?.({ files: [f] })) {
+      try { await navigator.share({ files: [f] }); ok(); } catch (e) { if (e.name !== 'AbortError') toast('Teilen hat nicht geklappt. Bitte noch einmal versuchen.'); }
+      return;
+    }
+  }
+  const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
+  const a = el('a', { href: url, download: `ToDos-Sicherung-${day}.json` });
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1e4); ok();
+};
+const menuSheet = () => sheet((box, close) => {
+  const n = S.topics.reduce((a, t) => a + t.items.filter(i => i.done).length, 0);
+  box.setAttribute('aria-label', 'Sicherung und Aufräumen');
+  box.append(...[sheetHead('Sicherung', 'Fertig', close),
+    el('p', { text: 'Deine ToDos liegen nur auf diesem iPhone. Löschst du die App vom Home-Bildschirm, sind sie weg. Lege die Sicherung am besten in „Dateien“ ab.' }),
+    el('p', { text: S.backupAt ? `Zuletzt gesichert am ${dateText(S.backupAt)}.` : 'Noch nie gesichert.' }),
+    el('button', { class: 'big dark', type: 'button', text: 'Sicherung erstellen', onclick: exportFile }),
+    el('button', { class: 'big', type: 'button', text: 'Sicherung laden', onclick: () => $('file').click() }),
+    n ? el('button', { class: 'big del', type: 'button', text: `${plural(n, 'erledigtes ToDo', 'erledigte ToDos')} löschen`, onclick: () => { close(); wipe(S.topics); } }) : null].filter(Boolean));
+});
+$('file').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  let d = null, when = 0;
+  try { const j = JSON.parse(await f.text()); d = clean(j.data || j); when = Number(j.savedAt) || 0; } catch {}
+  if (!d) { closeSheet?.(); return toast('Diese Datei ist keine ToDo-Sicherung.'); }
+  sheet((box, close) => {
+    box.setAttribute('aria-label', 'Sicherung laden');
+    box.append(sheetHead('Sicherung laden', 'Abbrechen', close),
+      el('p', { text: `Die Datei${when ? ' vom ' + dateText(when) : ''} enthält ${count(d)}. Sie ersetzt deine aktuelle Liste mit ${count(S)}.` }),
+      el('button', { class: 'big dark', type: 'button', text: 'Liste ersetzen', onclick: () => {
+        const old = S; d.rev = Math.max(d.rev, old.rev); S = d; save(); close(); drawAll();
+        toast('Sicherung geladen', () => { old.rev = Math.max(old.rev, S.rev); S = old; save(); drawAll(); });
+      } }));
+  });
+});
+
+/* ---------- Start ---------- */
+// Bei offener iPhone-Tastatur bleibt die Eingabe direkt über ihr sichtbar
+const vv = window.visualViewport;
+if (vv) {
+  const fit = () => {
+    const kb = window.innerHeight - vv.height > 120 && vv.scale < 1.05, a = $('app');
+    a.classList.toggle('kb', kb);
+    if (kb) { a.style.setProperty('--vvh', vv.height + 'px'); a.style.setProperty('--vvt', vv.offsetTop + 'px'); }
+  };
+  vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit);
+  addEventListener('focusout', () => setTimeout(() => { if (!/INPUT|TEXTAREA/.test(document.activeElement?.tagName)) window.scrollTo(0, 0); fit(); }, 60));
+}
+$('menu').innerHTML = I.dots;
+$('menu').addEventListener('click', menuSheet);
+$('addTopic').innerHTML = I.plus + '<span>Neues Thema</span>';
+$('addTopic').addEventListener('click', () => topicSheet());
+
+const start = async () => {
+  const local = readLocal();
+  S = local || await readCopy() || fresh();
+  try { draft = localStorage.getItem(DRAFT) || ''; } catch {}
+  field.value = draft;
+  drawAll(); drawNote();
+  if (local || copyChecked) save();   // eine noch nicht gelesene Zweitkopie nie mit leeren Startdaten überschreiben
+  if (local) readCopy().then(c => { if (c && c.rev > S.rev) { S = c; save(); drawAll(); } });
+  addEventListener('storage', e => { if (e.key === KEY) { const n = readLocal(); if (n && n.rev > S.rev && !editing && !closeSheet) { S = n; drawAll(); } } });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) drawTop(); });
+  try { await navigator.storage?.persist?.(); } catch {}
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});
+};
+start();
+}
+</script>
+</body>
+</html>
