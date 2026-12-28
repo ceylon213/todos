@@ -22,7 +22,7 @@
   --round:ui-rounded,"SF Pro Rounded",-apple-system,system-ui,"Segoe UI",Roboto,sans-serif;
   --text:-apple-system,system-ui,"Segoe UI",Roboto,sans-serif;
   --sL:.938; --sC:.045; --tL:.42; --tC:.13; --fL:.53; --fC:.165; --onf:#ffffff;
-  --lap:26px;
+  --gap:8px; --corner:20px;
 }
 @media (prefers-color-scheme:dark){
   :root{
@@ -60,10 +60,9 @@ svg{display:block;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:
 .note{margin:0 16px 18px;padding:14px 16px;border-radius:18px;background:var(--field);font-size:15px;line-height:1.42}
 .note b{display:block;font:650 17px/1.3 var(--round);margin-bottom:3px}
 
-/* Themen: farbige Bögen, die sich wie ein Stapel überlappen */
-.topic{position:relative;background:var(--s);border-radius:var(--lap) var(--lap) 0 0;padding-bottom:var(--lap)}
-.topic + .topic,.add-topic{margin-top:calc(var(--lap)*-1)}
-.head{display:flex;align-items:center;padding:8px 8px 8px 22px;color:var(--t)}
+/* Themen: einzelne farbige Kacheln mit Abstand */
+.topic{position:relative;margin:0 10px var(--gap);background:var(--s);border-radius:var(--corner);overflow:hidden}
+.head{display:flex;align-items:center;padding:4px 4px 4px 16px;color:var(--t)}
 .fold{flex:1;display:flex;align-items:center;gap:9px;min-height:48px}
 .fold h2{margin:0;font:700 23px/1.15 var(--round);letter-spacing:-.01em;overflow-wrap:anywhere}
 .fold .n{font:600 17px/1 var(--round);opacity:.78;font-variant-numeric:tabular-nums}
@@ -73,7 +72,7 @@ svg{display:block;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:
 .topic.shut .body{grid-template-rows:0fr}
 .body>div{overflow:hidden}
 ul{list-style:none;margin:0;padding:0}
-.body>div::after{content:"";display:block;height:10px}
+.body>div::after{content:"";display:block;height:6px}
 .body.none>div::after{height:0}
 
 .item{position:relative;overflow:hidden}
@@ -82,25 +81,25 @@ ul{list-style:none;margin:0;padding:0}
 .under svg{width:20px;height:20px}
 .swipe .under{visibility:visible}
 .armed .under span{transform:scale(1.1);opacity:1}
-.face{position:relative;display:flex;align-items:flex-start;background:var(--s);padding-left:10px;touch-action:pan-y}
+.face{position:relative;display:flex;align-items:flex-start;background:var(--s);padding-left:5px;touch-action:pan-y}
 .item.back .face{transition:transform .22s cubic-bezier(.3,.7,.2,1)}
 .check{flex:none;width:48px;height:48px;display:grid;place-items:center}
 .check i{width:25px;height:25px;border-radius:50%;border:2.2px solid var(--f);display:grid;place-items:center;transition:background .16s}
 .check svg{width:15px;height:15px;stroke:var(--onf);stroke-width:3.2;stroke-dasharray:22;stroke-dashoffset:22;transition:stroke-dashoffset .2s .04s}
 .done .check i{background:var(--f)}
 .done .check svg{stroke-dashoffset:0}
-.words{flex:1;min-height:48px;padding:12px 22px 12px 4px;white-space:pre-wrap;overflow-wrap:anywhere;transition:color .2s}
+.words{flex:1;min-height:48px;padding:12px 16px 12px 4px;white-space:pre-wrap;overflow-wrap:anywhere;transition:color .2s}
 .done .words{color:var(--soft);text-decoration:line-through;text-decoration-thickness:1.5px}
 .item.now .face{background:color-mix(in oklab,var(--f) 22%,var(--s))}
 .item.new{animation:come .3s cubic-bezier(.3,.7,.2,1)}
 @keyframes come{from{opacity:0;transform:translateY(12px)}}
 
-.past{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 22px 0 24px;color:var(--t);font-size:15px;font-weight:600}
+.past{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 16px 0 18px;color:var(--t);font-size:15px;font-weight:600}
 .past svg{width:12px;height:12px;stroke-width:3;transition:transform .2s;transform:rotate(-90deg)}
 .past[aria-expanded=true] svg{transform:none}
-.wipe{display:block;min-height:44px;padding:0 22px 0 62px;color:var(--t);font-size:15px;text-decoration:underline;text-underline-offset:3px}
+.wipe{display:block;min-height:44px;padding:0 16px 0 57px;color:var(--t);font-size:15px;text-decoration:underline;text-underline-offset:3px}
 
-.add-topic{position:relative;display:flex;align-items:center;gap:12px;width:100%;min-height:74px;padding:0 22px 0 20px;background:var(--bg);border-radius:var(--lap) var(--lap) 0 0;font:650 18px/1.2 var(--round);color:var(--soft)}
+.add-topic{position:relative;display:flex;align-items:center;gap:10px;width:calc(100% - 20px);min-height:56px;margin:0 10px 14px;padding:0 16px;background:var(--field);border-radius:var(--corner);font:650 18px/1.2 var(--round);color:var(--soft)}
 .add-topic svg{width:22px;height:22px}
 
 .dock{position:relative;flex:none;background:var(--bg);border-top:1px solid var(--line);padding:10px 0 calc(10px + env(safe-area-inset-bottom))}
